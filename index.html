@@ -155,12 +155,16 @@ svg.ic{width:13px;height:13px;vertical-align:-2px;flex-shrink:0;margin-right:2px
 /* スマホカレンダー内ロゴ */
 .ev-label{min-width:0;overflow-wrap:anywhere}
 .ev-logo{width:20px;height:20px;object-fit:contain;vertical-align:middle;flex-shrink:0}
-.event.logo-outlined :is(.cal-logo-crop,.ev-logo:not(.cal-logo-crop *)){filter:url(#opponent-logo-outline)}
+.logo-outlined :is(.cal-logo-crop,.ev-logo:not(.cal-logo-crop *)){filter:url(#opponent-logo-outline)}
 .event.cup-shared .ev-logo{width:18px;height:18px}
 .ev-abbr{font-size:9px;font-weight:700;vertical-align:middle}
 .ev-vs{font-size:8px;opacity:.8}
 /* スマホ横表示：ロゴ＋略称を横並び */
 .ev-logo-abbr{display:flex;align-items:center;gap:2px;width:100%;justify-content:flex-start}
+.cal-custom-match{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;white-space:normal;text-align:center}
+.cal-custom-match .ev-vs{flex-shrink:0}
+.cal-custom-team{display:grid;place-items:center;flex:0 1 48px;min-width:0}
+.cal-custom-team .ev-abbr{overflow-wrap:anywhere}
 
 @media(min-width:601px){
   .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -174,6 +178,8 @@ svg.ic{width:13px;height:13px;vertical-align:-2px;flex-shrink:0;margin-right:2px
   .cal-events .ev-japan .ev-logo,.cal-events .ev-japan-soccer .ev-logo{width:50px;height:46px}
   .cal-logo-crop{display:grid;place-items:center;position:relative;width:48px;height:48px;overflow:hidden}
   .cal-events .event .cal-logo-crop .ev-logo{position:absolute;left:var(--logo-left);top:var(--logo-top);width:var(--logo-width);height:var(--logo-height);max-width:none}
+  .cal-events .cal-custom-team .cal-logo-crop{width:100%;height:auto;aspect-ratio:1}
+  .cal-events .event .cal-custom-team>.ev-logo{height:auto;aspect-ratio:1}
   .cal-cup-label{font-size:9px}
   .cal-events .badge-score{font-size:10px;line-height:1.3;padding:1px 5px;border-radius:3px}
   .cal-events .badge{position:absolute;right:3px;bottom:3px}
@@ -332,6 +338,8 @@ svg.ic{width:13px;height:13px;vertical-align:-2px;flex-shrink:0;margin-right:2px
   .cal-scroll-inner .event.cup-shared .ev-logo{width:100%;height:100%;max-width:36px;max-height:36px}
   .cal-scroll-inner .ev-abbr{font-size:8px;font-weight:700;text-align:center;white-space:normal;word-break:break-all;line-height:1.2}
   .cal-scroll-inner .ev-vs{font-size:6px;opacity:.7;flex-shrink:0}
+  .cal-scroll-inner .cal-custom-match{gap:1px}
+  .cal-scroll-inner .cal-custom-team .ev-logo{height:auto;aspect-ratio:1}
   /* バッジ：最下部に小さく */
   .cal-scroll-inner .badge{display:block;font-size:7px;padding:0 3px;border-radius:2px;flex-shrink:0;align-self:center;line-height:1.3;margin-top:1px}
   /* テキスト折り返し（カップ戦・日本代表） */
@@ -1060,6 +1068,8 @@ function renderCal(){
 
 // ── チームロゴ URL マップ（スマホ表示用）──
 const TEAM_LOGO={
+  '宇都宮ブレックス':'https://bleague.bl.kuroco-img.app/v=1772175996/files/user/common/img/logo/2026/m/ub.png',
+  'セレッソ大阪':'https://www.cerezo.jp/logo/logo.svg',
   // ブレックス対戦相手（B.PREMIER）
   '横浜ビー・コルセアーズ':'https://bleague.bl.kuroco-img.app/v=1772176012/files/user/common/img/logo/2026/s/yb.png',
   '富山グラウジーズ':'https://bleague.bl.kuroco-img.app/v=1772176013/files/user/common/img/logo/2026/s/tg.png',
@@ -1118,7 +1128,7 @@ function logoImg(name,override){
 }
 
 function evLabelMobileHTML(ev,landscape){
-  const isCup=!!ev.cup,isJP=ev.team==='japan',isCustom=ev.team==='custom'||!!ev.isCustom;
+  const isCup=!!ev.cup,isJP=ev.team==='japan';
   if(isJP){
     if(ev.logo)return `<span class="ev-logo-abbr" style="flex-direction:column">${logoImg(ev.op,ev.logo)}<span class="ev-abbr">日本代表</span></span>`;
     const icon=ic(ev.sport==='soccer'?'soccer':'basket');
@@ -1132,14 +1142,6 @@ function evLabelMobileHTML(ev,landscape){
     if(ev.logo||TEAM_LOGO[ev.op])return `<span class="ev-logo-abbr" style="flex-direction:column">${logoImg(ev.op,ev.logo)}<span class="ev-abbr">${escapeHTML(cupName)}</span></span>`;
     if(landscape) return `<span class="ev-logo-abbr">${icon}<span class="ev-abbr"> ${escapeHTML(cupName)}</span></span>`;
     return `<span class="ev-text-wrap">${icon}${escapeHTML(cupName)}<br>${escapeHTML(opText)}</span>`;
-  }
-  if(isCustom){
-    // 2チームの場合は常に略称（ロゴ2つはスペース不足のため）
-    const parts=ev.op.split(' vs ');
-    const icon=ic(ev.sport==='basket'?'basket':'soccer');
-    const abbrOp=parts.map(n=>escapeHTML(abbr(n.trim()))).join('<span class="ev-vs"> - </span>');
-    if(landscape) return `<span class="ev-logo-abbr">${icon}<span class="ev-abbr"> ${abbrOp}</span></span>`;
-    return `<span class="ev-text-wrap">${icon} ${abbrOp}</span>`;
   }
   // ブレックス・セレッソの対戦相手：ロゴあれば表示
   const logoUrl=TEAM_LOGO[ev.op];
@@ -1165,6 +1167,19 @@ function calOpponentLogo(name,url){
   const left=50-(x+artWidth/2)*100/longEdge;
   const top=50-(y+artHeight/2)*100/longEdge;
   return `<span class="cal-logo-crop" style="--logo-left:${left}%;--logo-top:${top}%;--logo-width:${width*100/longEdge}%;--logo-height:${height*100/longEdge}%">${image}</span>`;
+}
+
+const OUTLINED_BASKET_LOGOS=new Set(['長崎ヴェルカ','アルティーリ千葉']);
+
+function evLabelCustom(ev,mobile){
+  const teams=ev.op.split(' vs ').map(name=>{
+    name=name.trim();
+    const url=Object.hasOwn(TEAM_LOGO,name)?TEAM_LOGO[name]:null;
+    const content=url&&!mobile?calOpponentLogo(name,url):logoImg(name,url);
+    const outline=ev.sport==='basket'&&OUTLINED_BASKET_LOGOS.has(name)?' logo-outlined':'';
+    return `<span class="cal-custom-team${outline}">${content}</span>`;
+  });
+  return `<span class="cal-custom-match">${teams.join('<span class="ev-vs">–</span>')}</span>`;
 }
 
 function evLabelPC(ev){
@@ -1211,10 +1226,12 @@ function makeCell(y,m,d,other){
     else if(isCup) cls+='ev-cup';
     else cls+=`ev-${ev.team}`+(isTbd?'':(ev.h?'':' away'));
     if(isCup&&de.length>1)cls+=' cup-shared';
-    if(!isCup&&ev.team==='brex'&&ev.h===true&&(ev.op==='長崎ヴェルカ'||ev.op==='アルティーリ千葉'))cls+=' logo-outlined';
+    if(!isCup&&ev.team==='brex'&&ev.h===true&&OUTLINED_BASKET_LOGOS.has(ev.op))cls+=' logo-outlined';
     tag.className=cls;
     const lbl=document.createElement('span');lbl.className='ev-label';
-    if(mobile){
+    if(isCustom){
+      lbl.innerHTML=evLabelCustom(ev,mobile);
+    }else if(mobile){
       const landscape=window.innerWidth>window.innerHeight;
       lbl.innerHTML=evLabelMobileHTML(ev,landscape);
     } else {
